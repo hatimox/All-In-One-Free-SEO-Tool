@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { REPO_URL } from "@/lib/repo";
 import { ModeToggle } from "./mode-toggle";
+import type { UiMode } from "@/ext/ui/focus-nav"; // ext: focus
 
 type AuthStatus = {
   enabled: boolean;
@@ -46,7 +47,7 @@ export function ProfileMenu({
   aiUsage,
 }: {
   /** Current UI mode, for the toggle moved in from the top bar. */
-  mode?: "guided" | "pro";
+  mode?: UiMode; // ext: focus
   /**
    * The AI spend pill, passed as a rendered node.
    *

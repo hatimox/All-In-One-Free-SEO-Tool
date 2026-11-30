@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Suspense } from "react";
+import { getUiMode } from "@/app/settings/ui-actions"; // ext: focus
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
@@ -56,6 +57,7 @@ function greetingForHour(hour: number) {
 }
 
 export default async function DashboardPage() {
+  if ((await getUiMode()) === "focus") redirect("/market-data"); // ext: focus
   // The background runners live in the scheduler now (src/lib/scheduler.ts),
   // on a real interval, so they keep running whether or not anyone opens
   // this page. Previously all six hung off exactly this spot, which meant

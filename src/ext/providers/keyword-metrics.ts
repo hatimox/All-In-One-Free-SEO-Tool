@@ -16,7 +16,7 @@ import { getBingApiKey, getBingKeywordVolumes } from "@/lib/bing-webmaster";
 import { estimateBulk, type VolumeBucket } from "@/lib/search-volume";
 import { normalizeKeywords } from "../dataforseo/cache";
 import { isConfigured } from "../dataforseo/config";
-import { marketForClient, resolveMarket } from "../dataforseo/market";
+import { marketForClient, resolveMarketFor } from "../dataforseo/market";
 import { BudgetError } from "../dataforseo/budget";
 import { getVolumes } from "../dataforseo/service";
 import { DataForSeoError, isAuthOrFundsError } from "../dataforseo/client";
@@ -71,7 +71,7 @@ export async function getKeywordMetrics(opts: {
   const mk = explicit
     ? { country: opts.market!.country ?? null, language: opts.market!.language ?? opts.market!.languageCode!, locationCode: opts.market!.locationCode!, languageCode: opts.market!.languageCode! }
     : opts.market?.country
-      ? resolveMarket(opts.market.country, opts.market.language)
+      ? await resolveMarketFor(opts.market.country, opts.market.language, "google_ads", { fetch: opts.allowSpend })
       : await marketForClient(opts.clientId);
   // A country the caller asked for must never silently become the client's market (and be paid for).
   if (!explicit && opts.market?.country && !mk) {

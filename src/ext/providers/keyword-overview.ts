@@ -9,7 +9,7 @@
  */
 import { normalizeKeywords } from "../dataforseo/cache";
 import { isConfigured } from "../dataforseo/config";
-import { resolveMarket as resolveCountryMarket } from "../dataforseo/market";
+import { LabsUnsupportedError } from "../dataforseo/market";
 import { BudgetError } from "../dataforseo/budget";
 import { DataForSeoError, isAuthOrFundsError } from "../dataforseo/client";
 import { keywordDifficulty, searchIntent } from "../dataforseo/service";
@@ -45,6 +45,10 @@ export type KeywordOverview = {
   intent: IntentInfo;
 };
 
+function reasonOf(e: unknown): string {
+  return e instanceof LabsUnsupportedError ? e.message : `DataForSEO unavailable: ${(e as Error).message}`;
+}
+
 function mustThrow(e: unknown): boolean {
   return (
     e instanceof BudgetError ||
@@ -63,14 +67,11 @@ export async function getKeywordOverview(opts: {
   if (!keyword) throw new Error("Give a keyword.");
 
   // Resolve the market once so every call (and its cache key) agrees.
-  let loc: { location_code?: number; language_code?: string } = {};
+  // Labs and volume resolve the country separately (Labs covers fewer countries), so pass the country through.
+  let loc: { location_code?: number; language_code?: string; country?: string } = {};
   const mk = opts.market;
   if (mk?.locationCode && mk.languageCode) loc = { location_code: mk.locationCode, language_code: mk.languageCode };
-  else if (mk?.country) {
-    const r = resolveCountryMarket(mk.country, mk.language);
-    if (!r) throw new Error(`Unsupported country "${mk.country}": no DataForSEO location is known for it.`);
-    loc = { location_code: r.locationCode, language_code: r.languageCode };
-  }
+  else if (mk?.country) loc = { country: mk.country, language_code: mk.language ?? undefined };
 
   const metricsRes = await getKeywordMetrics({ clientId: opts.clientId, keywords: [keyword], market: opts.market, allowSpend: opts.allowSpend });
   const metrics = metricsRes.items[0] ?? null;
@@ -101,7 +102,7 @@ export async function getKeywordOverview(opts: {
     }
   } catch (e) {
     if (opts.allowSpend && mustThrow(e)) throw e;
-    difficulty = { ...difficulty, fallbackReason: `DataForSEO unavailable: ${(e as Error).message}` };
+    difficulty = { ...difficulty, fallbackReason: reasonOf(e) };
   }
 
   try {
@@ -115,7 +116,7 @@ export async function getKeywordOverview(opts: {
     }
   } catch (e) {
     if (opts.allowSpend && mustThrow(e)) throw e;
-    intent = { ...intent, fallbackReason: `DataForSEO unavailable: ${(e as Error).message}` };
+    intent = { ...intent, fallbackReason: reasonOf(e) };
   }
 
   return { keyword, metrics, metricsStatus: metricsRes.status, requestId: metricsRes.requestId, difficulty, intent };

@@ -11,7 +11,7 @@ import { marketAccess } from "@/ext/ui/market-access";
 import { IdeasTable } from "@/ext/ui/research-ideas";
 import { ErrorBox } from "@/ext/ui/market-data-shared";
 import { mapDfsError } from "@/ext/ui/dfs-errors";
-import { marketForClient, resolveMarket } from "@/ext/dataforseo/market";
+import { marketForClient, resolveMarketFor } from "@/ext/dataforseo/market";
 import { loadIdeas, type IdeasList, type Slice } from "../../../research";
 
 export default async function IdeasPage({
@@ -33,7 +33,7 @@ export default async function IdeasPage({
   const v = variant === "ideas" ? "ideas" : "suggestions";
 
   const { access } = await marketAccess();
-  const m = cc ? resolveMarket(cc, null) : await marketForClient(clientId);
+  const m = cc ? await resolveMarketFor(cc, null, "google_ads", { fetch: false }) : await marketForClient(clientId, "google_ads", { fetch: false });
   let initial: Slice<IdeasList> = { status: "miss" };
   let error: { kind: string; error: string } | null = null;
   try {

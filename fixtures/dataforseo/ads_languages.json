@@ -1,0 +1,47 @@
+{
+  "version": "0.1.20240801",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "11300000-0000-0000-0000-000000000000",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.05 sec.",
+      "cost": 0,
+      "result_count": 4,
+      "path": [
+        "",
+        "v3",
+        "keywords_data",
+        "google_ads",
+        "languages"
+      ],
+      "data": {
+        "api": "dataforseo_labs"
+      },
+      "result": [
+        {
+          "language_name": "English",
+          "language_code": "en"
+        },
+        {
+          "language_name": "French",
+          "language_code": "fr"
+        },
+        {
+          "language_name": "Arabic",
+          "language_code": "ar"
+        },
+        {
+          "language_name": "Spanish",
+          "language_code": "es"
+        }
+      ]
+    }
+  ]
+}

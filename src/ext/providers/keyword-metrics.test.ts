@@ -13,7 +13,7 @@ vi.mock("../dataforseo/config", () => ({ isConfigured: () => isConfigured() }));
 const resolveMarket = vi.fn();
 vi.mock("../dataforseo/market", () => ({
   marketForClient: async () => ({ country: "US", language: "en", locationCode: 2840, languageCode: "en" }),
-  resolveMarket: (...a: unknown[]) => resolveMarket(...a),
+  resolveMarketFor: async (...a: unknown[]) => resolveMarket(...a),
 }));
 vi.mock("@/lib/google-ads", () => ({ getAdsStatus: () => adsStatus(), keywordMetrics: (...a: unknown[]) => adsMetrics(...a) }));
 vi.mock("@/lib/bing-webmaster", () => ({ getBingApiKey: () => bingKey(), getBingKeywordVolumes: (...a: unknown[]) => bingVolumes(...a) }));

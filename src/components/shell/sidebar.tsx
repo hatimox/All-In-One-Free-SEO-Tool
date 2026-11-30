@@ -8,6 +8,7 @@ import { Search, PanelLeftClose, PanelLeftOpen, ChevronDown, ChevronRight } from
 import { NAV_GROUPS, type NavGroup, type NavItem } from "./nav-items";
 import { ToolDot } from "@/components/tool-dot";
 import { useStoredState } from "@/components/use-stored-state";
+import { focusFilter, type UiMode } from "@/ext/ui/focus-nav"; // ext: focus
 
 /** Alias kept so the render code below reads unchanged. */
 const groups = NAV_GROUPS;
@@ -159,7 +160,7 @@ export function Sidebar({
    * across ~7 groups.
    * "pro": shows everything (the historical sidebar).
    */
-  uiMode?: "guided" | "pro";
+  uiMode?: UiMode; // ext: focus
 } = {}) {
   const pathname = usePathname();
   // Both read from localStorage via useSyncExternalStore rather than
@@ -189,6 +190,8 @@ export function Sidebar({
   const visibleGroups: NavGroup[] =
     uiMode === "pro"
       ? groups
+      : uiMode === "focus" // ext: focus
+        ? focusFilter(groups) // ext: focus
       : groups
           .map((g) => ({
             ...g,
