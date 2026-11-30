@@ -1,0 +1,75 @@
+{
+  "version": "0.1.20240801",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "11300000-0000-0000-0000-000000000000",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.05 sec.",
+      "cost": 0,
+      "result_count": 2,
+      "path": [
+        "",
+        "v3",
+        "dataforseo_labs",
+        "locations_and_languages"
+      ],
+      "data": {
+        "api": "dataforseo_labs"
+      },
+      "result": [
+        {
+          "location_code": 2840,
+          "location_name": "United States",
+          "location_code_parent": null,
+          "country_iso_code": "US",
+          "location_type": "Country",
+          "available_languages": [
+            {
+              "available_sources": [
+                "google"
+              ],
+              "language_name": "English",
+              "language_code": "en",
+              "keywords": 1000,
+              "serps": 500
+            },
+            {
+              "available_sources": [
+                "google"
+              ],
+              "language_name": "Spanish",
+              "language_code": "es",
+              "keywords": 400,
+              "serps": 200
+            }
+          ]
+        },
+        {
+          "location_code": 2250,
+          "location_name": "France",
+          "location_code_parent": null,
+          "country_iso_code": "FR",
+          "location_type": "Country",
+          "available_languages": [
+            {
+              "available_sources": [
+                "google"
+              ],
+              "language_name": "French",
+              "language_code": "fr",
+              "keywords": 900,
+              "serps": 300
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

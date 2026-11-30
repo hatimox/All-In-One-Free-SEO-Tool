@@ -9,7 +9,7 @@ import { DataForSeoError, isAuthOrFundsError } from "@/ext/dataforseo/client";
 import { PaidForbiddenError } from "@/ext/access/paid-guard";
 import { isConfigured, getSettings } from "@/ext/dataforseo/config";
 import * as dfs from "@/ext/dataforseo/service";
-import { resolveMarket, marketForClient } from "@/ext/dataforseo/market";
+import { LabsUnsupportedError, resolveMarketFor, marketForClient } from "@/ext/dataforseo/market";
 import { getKeywordOverview, type DifficultyInfo, type IntentInfo } from "@/ext/providers/keyword-overview";
 import type { DomainCompetitor, DomainOverview, KeywordIdea, RankedKeyword, RelevantPage } from "@/ext/dataforseo/endpoints/labs";
 import type { BacklinkSummary } from "@/ext/dataforseo/endpoints/backlinks";
@@ -76,6 +76,8 @@ async function slice<T>(spend: boolean, run: () => Promise<dfs.LiveResult<T>>): 
     return { status: "ready", data: r.data, cached: r.cached, fetchedAt: iso(r.fetchedAt) };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    // Not a spend or cache question: Labs simply has no data for this country. Shown in the tile, volume is unaffected.
+    if (e instanceof LabsUnsupportedError) return { status: "error", error: msg };
     // A domain this client has not looked up yet is simply "not cached" for cache-only readers.
     if (!spend && /Cached data is only readable/.test(msg)) return { status: "miss" };
     if (spend && mustThrow(e)) throw e;
@@ -84,18 +86,19 @@ async function slice<T>(spend: boolean, run: () => Promise<dfs.LiveResult<T>>): 
   }
 }
 
-async function marketFor(clientId: number, country: string | null | undefined) {
-  const m = country ? resolveMarket(country, null) : await marketForClient(clientId);
+async function marketFor(clientId: number, country: string | null | undefined, fetch: boolean) {
+  const m = country ? await resolveMarketFor(country, null, "google_ads", { fetch }) : await marketForClient(clientId, "google_ads", { fetch });
   if (!m) throw new Error(`Unsupported country "${country ?? ""}": no DataForSEO location is known for it.`);
   return m;
 }
 
 export async function loadKeywordView(opts: { clientId: number; keyword: string; country?: string | null; spend: boolean }): Promise<KeywordView> {
   const { clientId, spend } = opts;
-  const m = await marketFor(clientId, opts.country);
+  const m = await marketFor(clientId, opts.country, spend);
   const keyword = opts.keyword.trim().toLowerCase().replace(/\s+/g, " ");
-  const market = { locationCode: m.locationCode, languageCode: m.languageCode, country: m.country, language: m.language };
-  const loc = { location_code: m.locationCode, language_code: m.languageCode };
+  const market = { country: m.country, language: m.language };
+  // Country, not codes: volume and Labs resolve it separately (Labs covers fewer countries).
+  const loc = { country: m.country, language_code: m.language };
   const [configured, settings] = await Promise.all([isConfigured(), getSettings()]);
 
   const o = await getKeywordOverview({ clientId, keyword, market, allowSpend: spend });
@@ -128,19 +131,19 @@ export async function loadKeywordView(opts: { clientId: number; keyword: string;
 }
 
 export async function loadIdeas(opts: { clientId: number; seed: string; variant: "ideas" | "suggestions"; country?: string | null; spend: boolean }) {
-  const m = await marketFor(opts.clientId, opts.country);
+  const m = await marketFor(opts.clientId, opts.country, opts.spend);
   return slice(opts.spend, () =>
     dfs.keywordIdeas({
       clientId: opts.clientId, seeds: [opts.seed], variant: opts.variant, cacheOnly: !opts.spend,
-      location_code: m.locationCode, language_code: m.languageCode,
+      country: m.country, language_code: m.language,
     }),
   );
 }
 
 export async function loadDomainView(opts: { clientId: number; domain: string; country?: string | null; spend: boolean }): Promise<DomainView> {
   const { clientId, spend } = opts;
-  const m = await marketFor(clientId, opts.country);
-  const loc = { location_code: m.locationCode, language_code: m.languageCode };
+  const m = await marketFor(clientId, opts.country, spend);
+  const loc = { country: m.country, language_code: m.language };
   const target = opts.domain;
   const [configured, settings] = await Promise.all([isConfigured(), getSettings()]);
   const co = { clientId, target, cacheOnly: !spend, ...loc };

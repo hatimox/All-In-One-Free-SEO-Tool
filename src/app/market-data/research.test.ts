@@ -20,6 +20,7 @@ vi.mock("@/ext/dataforseo/market", async () => {
   return { ...real, marketForClient: async () => ({ country: "US", language: "en", locationCode: 2840, languageCode: "en" }) };
 });
 
+import { LabsUnsupportedError } from "@/ext/dataforseo/market";
 import { loadDomainView, loadKeywordView } from "./research";
 
 const overview = {
@@ -48,6 +49,26 @@ describe("loadKeywordView", () => {
     m.getKeywordOverview.mockResolvedValue({ ...overview, metricsStatus: "pending", requestId: 12 });
     m.keywordIdeas.mockResolvedValue({ status: "cache_miss" });
     expect((await loadKeywordView({ clientId: 1, keyword: "seo", spend: true })).pendingRequestId).toBe(12);
+  });
+});
+
+describe("Labs-unsupported country", () => {
+  const labsErr = new LabsUnsupportedError("MA");
+  it("keyword page: Labs tiles show the error, the volume tile still works", async () => {
+    m.getKeywordOverview.mockResolvedValue({ ...overview, metrics: { volume: 90, cpc: 1, competition: 0.1, trend: null, source: "dataforseo", fetchedAt: new Date(), cached: false } });
+    m.keywordIdeas.mockRejectedValue(labsErr);
+    for (const spend of [false, true]) {
+      const v = await loadKeywordView({ clientId: 1, keyword: "seo", country: "MA", spend });
+      expect(v.metrics?.volume).toBe(90);
+      expect(v.suggestions).toEqual({ status: "error", error: expect.stringContaining("Labs has no data for Morocco") });
+      expect(v.related.status).toBe("error");
+    }
+  });
+  it("domain page: every Labs tile shows the error, the page does not throw", async () => {
+    for (const f of [m.domainOverview, m.topPages, m.rankedKeywords, m.domainCompetitors]) f.mockRejectedValue(labsErr);
+    m.backlinksSummary.mockResolvedValue({ status: "cache_miss" });
+    const v = await loadDomainView({ clientId: 1, domain: "x.ma", country: "MA", spend: false });
+    for (const t of [v.overview, v.pages, v.keywords, v.competitors]) expect(t).toMatchObject({ status: "error", error: expect.stringMatching(/Labs has no data for Morocco; search volume still works/) });
   });
 });
 

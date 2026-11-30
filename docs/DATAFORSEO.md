@@ -135,5 +135,12 @@ DataForSEO's Backlinks API may need a separate subscription or access on your ac
 - **"Set SEO_ENCRYPTION_KEY"**: see Setup step 1.
 - **"No DataForSEO team budget is set"**: set the team cap.
 - **Pending request never finishes**: finished tasks are collected every 2 minutes by the background job (also whenever the pending page is open). A request still waiting after **48 hours** is marked failed and its reserved budget is released. Empty balance or bad credentials reported while collecting do not fail it; fix the account and it completes.
+- **"Unsupported country" / "This client's country has no known DataForSEO location"**: the app reads DataForSEO's own country lists (Google Ads locations and languages for search volume, Labs `locations_and_languages` for difficulty, intent, ideas and the domain tiles). The lists are free to fetch, cached 30 days, and loaded the first time you run a paid lookup from the research pages (cache-only views and MCP calls never fetch them; until then a built-in table of about 45 countries answers). If the message persists, neither DataForSEO nor the built-in table knows the country: pass a location and language through the MCP tool.
+- **"DataForSEO Labs has no data for <country>; search volume still works."**: Labs covers fewer countries than Google Ads. Volume (and CPC) still work; the difficulty, intent, ideas and domain tiles show this message instead. Nothing is charged for it.
+- **Wrong language for a market**: the client's language is used when DataForSEO supports it for that country; otherwise the market default (French for Morocco, Algeria and Tunisia), then the first supported language.
 - **"This client's country has no known DataForSEO location"**: set a supported country on the client (UK is treated as GB), or pass a location and language through the MCP tool.
 - **Test connection fails**: check you used the API login/password, not the website login; the error text has credentials redacted.
+
+## Focus mode
+
+Focus mode trims the sidebar to Keyword research, Tracked keywords, Audits, Backlinks, Clients, Reports, All tools and Settings, and opens the app on Keyword research instead of the dashboard. Switch it from the profile menu (top right) with the Focus / Guided / Pro toggle. The choice is workspace-wide.

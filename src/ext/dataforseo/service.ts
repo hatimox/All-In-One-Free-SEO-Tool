@@ -38,7 +38,8 @@ import { getSettings, isConfigured } from "./config";
 import * as backlinksApi from "./endpoints/backlinks";
 import * as labsApi from "./endpoints/labs";
 import * as volumeApi from "./endpoints/volume";
-import { clientDomain, marketForClient } from "./market";
+import type { LocationApi } from "./locations";
+import { clientDomain, marketForClient, resolveMarketFor, type Market } from "./market";
 import {
   DEFAULT_ROW_LIMIT,
   estimateMicros,
@@ -51,7 +52,11 @@ export { BudgetError } from "./budget";
 
 type Kind = (typeof extDfsRequests.$inferSelect)["kind"];
 
-export type MarketOverride = { location_code?: number; language_code?: string };
+/**
+ * `country` (ISO) picks the market when no explicit codes are given; it is
+ * resolved per API (volume vs Labs), `language_code` is then the preferred language.
+ */
+export type MarketOverride = { location_code?: number; language_code?: string; country?: string };
 
 type CommonOpts = MarketOverride & {
   clientId: number;
@@ -59,14 +64,22 @@ type CommonOpts = MarketOverride & {
   cacheOnly?: boolean;
 };
 
-async function resolveMarket(clientId: number, o: MarketOverride) {
+async function resolveMarket(clientId: number, o: MarketOverride, api: LocationApi = "labs") {
+  // Never fetches: this runs before the budget/permission guards, which must stay the first
+  // gate to any network call. Cached lists (warmed by the research UI's guarded actions) or
+  // the static tables answer here.
+  const lo = { fetch: false };
   if (o.location_code && o.language_code) {
     return { locationCode: o.location_code, languageCode: o.language_code };
   }
-  const m = await marketForClient(clientId);
+  let m: Market | null;
+  if (o.country) m = await resolveMarketFor(o.country, o.language_code, api, lo);
+  else m = await marketForClient(clientId, api, lo);
   if (!m) {
     throw new Error(
-      "This client's country has no known DataForSEO location. Set a supported country on the client or pass location_code and language_code.",
+      o.country
+        ? `Unsupported country "${o.country}": no DataForSEO location is known for it.`
+        : "This client's country has no known DataForSEO location. Set a supported country on the client or pass location_code and language_code.",
     );
   }
   return {
@@ -205,7 +218,7 @@ export async function getVolumes(
 ): Promise<VolumeResult> {
   const readUser = await guardRead(opts.clientId);
   const keywords = normalizeKeywords(opts.keywords);
-  const m = await resolveMarket(opts.clientId, opts);
+  const m = await resolveMarket(opts.clientId, opts, "google_ads");
   const { hits, misses } = await getCachedMetrics(keywords, m);
   const rows = [...hits.values()];
 
